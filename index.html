@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forja de Artefactos</title>
+</head>
+<body>
+<style>
+  :root{
+    --bg:#080b11; --bg2:#0b1019; --surface:#111825; --surface2:#0e141f;
+    --line:#1c2636; --line2:#26344a;
+    --text:#c7d3e2; --dim:#7f8da0; --faint:#556072;
+    --accent:#3dd6f5; --accent-dim:#1c6d80;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --sans:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:
+      radial-gradient(1100px 600px at 15% -10%, #0f1b2b 0%, transparent 60%),
+      radial-gradient(900px 700px at 110% 120%, #17102a 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    min-height:100%;
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 24px 64px;}
+
+  header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:30px;}
+  .brand{display:flex;flex-direction:column;gap:6px;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--accent);}
+  h1{margin:0;font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1;text-wrap:balance;
+     background:linear-gradient(180deg,#ffffff,#9db2c9);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .sub{color:var(--dim);font-size:14px;max-width:46ch;line-height:1.5;}
+  .badge{font-family:var(--mono);font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:999px;
+    padding:7px 13px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;}
+
+  .console{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:26px;align-items:start;}
+  @media (max-width:880px){.console{grid-template-columns:1fr;}}
+
+  .panel{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--line);border-radius:16px;
+    padding:22px;box-shadow:0 20px 50px -30px #000;}
+  .panel h2{margin:0 0 2px;font-size:13px;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600;}
+  .panel .hint{color:var(--faint);font-size:12px;margin:0 0 18px;}
+
+  .field{margin-bottom:18px;}
+  .field > label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;}
+  input[type=text]{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;color:var(--text);
+    font-family:var(--sans);font-size:16px;padding:11px 13px;outline:none;transition:border-color .15s,box-shadow .15s;}
+  input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px #3dd6f52a;}
+
+  .seg{display:flex;flex-wrap:wrap;gap:7px;}
+  .seg button{flex:1 1 auto;background:var(--bg2);border:1px solid var(--line2);color:var(--dim);border-radius:9px;
+    padding:9px 6px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;cursor:pointer;transition:.14s;min-width:64px;}
+  .seg button:hover{border-color:var(--faint);color:var(--text);}
+  .seg button[aria-pressed=true]{color:#04121a;font-weight:700;border-color:transparent;}
+
+  .rarity-seg button{position:relative;}
+  .rarity-seg button[aria-pressed=true]{background:var(--rc,#3dd6f5);border-color:transparent;color:#05121a;
+     box-shadow:0 0 18px -4px var(--rc);}
+
+  .slider-row{display:flex;align-items:center;gap:14px;}
+  .slider-row label{flex:0 0 96px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent) var(--pct,50%),var(--line2) var(--pct,50%));outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#eaf6fb;border:3px solid var(--accent);cursor:pointer;box-shadow:0 0 10px -1px var(--accent);}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#eaf6fb;border:3px solid var(--accent);cursor:pointer;}
+  .slider-row output{flex:0 0 34px;text-align:right;font-family:var(--mono);font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;}
+  .btn{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;border-radius:10px;
+    padding:11px 15px;cursor:pointer;border:1px solid var(--line2);background:var(--bg2);color:var(--text);transition:.15s;display:inline-flex;align-items:center;gap:8px;}
+  .btn:hover{border-color:var(--faint);}
+  .btn.primary{background:linear-gradient(180deg,#3dd6f5,#1aa7c6);color:#04121a;border-color:transparent;font-weight:700;
+    box-shadow:0 8px 24px -10px #3dd6f5aa;}
+  .btn.primary:hover{filter:brightness(1.06);}
+  .btn svg{width:14px;height:14px;}
+
+  /* preview column */
+  .stage{position:sticky;top:20px;display:flex;flex-direction:column;align-items:center;gap:16px;}
+  .canvas-frame{position:relative;border-radius:20px;padding:0;line-height:0;}
+  canvas{display:block;width:340px;height:476px;border-radius:18px;cursor:grab;}
+  @media (max-width:400px){canvas{width:280px;height:392px;}}
+  .stage .meta{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.1em;text-align:center;}
+  .stage .meta b{color:var(--dim);font-weight:600;}
+
+  footer.foot{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;color:var(--faint);font-family:var(--mono);font-size:11px;letter-spacing:.08em;}
+  a{color:var(--accent);text-decoration:none;}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:#0c1420;border:1px solid var(--line2);color:var(--text);font-family:var(--mono);font-size:12px;
+    padding:10px 16px;border-radius:10px;pointer-events:none;transition:.25s;box-shadow:0 12px 30px -12px #000;letter-spacing:.06em;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="eyebrow">artefacto · consola de forja</span>
+      <h1>Forja de Artefactos</h1>
+      <p class="sub">Configurá un artefacto y observá cómo se forja en tiempo real. El emblema se genera de forma procedural a partir del nombre. Descargalo como PNG.</p>
+    </div>
+    <span class="badge" id="serialBadge">SERIE ·············</span>
+  </header>
+
+  <div class="console">
+    <!-- CONTROLES -->
+    <section class="panel" aria-label="Panel de forja">
+      <h2>Parámetros</h2>
+      <p class="hint">Todo cambio se refleja al instante en la carta.</p>
+
+      <div class="field">
+        <label for="name">Nombre del artefacto</label>
+        <input id="name" type="text" maxlength="26" value="Núcleo de Aurora" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <label>Clase</label>
+        <div class="seg" id="typeSeg"></div>
+      </div>
+
+      <div class="field">
+        <label>Rareza</label>
+        <div class="seg rarity-seg" id="raritySeg"></div>
+      </div>
+
+      <div class="field">
+        <label>Estadísticas</label>
+        <div class="slider-row"><label for="s0">Poder</label><input id="s0" type="range" min="0" max="100" value="72"><output id="o0">72</output></div>
+        <div class="slider-row"><label for="s1">Energía</label><input id="s1" type="range" min="0" max="100" value="58"><output id="o1">58</output></div>
+        <div class="slider-row"><label for="s2">Estabilidad</label><input id="s2" type="range" min="0" max="100" value="41"><output id="o2">41</output></div>
+      </div>
+
+      <div class="field" style="margin-bottom:6px;">
+        <label>Nivel de forja</label>
+        <div class="slider-row"><label for="lvl">Nivel</label><input id="lvl" type="range" min="1" max="99" value="27"><output id="olvl">27</output></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="randomBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16M4 20L20 4"/></svg>
+          Forjar aleatorio
+        </button>
+        <button class="btn" id="downloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+          Descargar PNG
+        </button>
+        <button class="btn" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copiar datos
+        </button>
+      </div>
+    </section>
+
+    <!-- PREVIEW -->
+    <section class="stage" aria-label="Vista previa">
+      <div class="canvas-frame">
+        <canvas id="card" width="680" height="952" role="img" aria-label="Carta del artefacto generada"></canvas>
+      </div>
+      <div class="meta">arrastrá sobre la carta para girar el emblema · <b id="metaRarity">RARO</b></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>artefacto · forja procedural</span>
+    <span>canvas 2d · sin dependencias externas</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const TYPES = [
+    {id:"reliquia", name:"Reliquia", glyph:"❖"},
+    {id:"nucleo",   name:"Núcleo",   glyph:"◉"},
+    {id:"grimorio", name:"Grimorio", glyph:"✶"},
+    {id:"cristal",  name:"Cristal",  glyph:"◆"},
+    {id:"automata", name:"Autómata", glyph:"⬡"},
+    {id:"vortice",  name:"Vórtice",  glyph:"⟁"},
+  ];
+  const RARITIES = [
+    {id:"comun",       name:"Común",       color:"#7d8a99", glow:"#93a2b3", rings:2},
+    {id:"raro",        name:"Raro",        color:"#3dd6f5", glow:"#7ce8ff", rings:3},
+    {id:"epico",       name:"Épico",       color:"#b45cff", glow:"#d29bff", rings:4},
+    {id:"legendario",  name:"Legendario",  color:"#ffb020", glow:"#ffd47a", rings:5},
+    {id:"mitico",      name:"Mítico",      color:"#ff4d6d", glow:"#ff9bb0", rings:6},
+  ];
+
+  const state = {
+    name:"Núcleo de Aurora",
+    type:1,        // nucleo
+    rarity:1,      // raro
+    stats:[72,58,41],
+    level:27,
+    spin:0,        // manual rotation offset (radians)
+  };
+
+  // ---- deterministic hash from name ----
+  function hash(str){
+    let h=2166136261>>>0;
+    for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    return h>>>0;
+  }
+  function serial(str){
+    const h=hash(str+"|"+state.type+"|"+state.rarity);
+    const hex=h.toString(16).toUpperCase().padStart(8,"0");
+    return hex.slice(0,4)+"-"+hex.slice(4,8);
+  }
+
+  // ---- build segmented controls ----
+  const typeSeg=document.getElementById("typeSeg");
+  TYPES.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.innerHTML=t.glyph+"&nbsp; "+t.name;
+    b.setAttribute("aria-pressed", i===state.type);
+    b.addEventListener("click",()=>{state.type=i;syncType();render();});
+    typeSeg.appendChild(b);
+  });
+  function syncType(){[...typeSeg.children].forEach((b,i)=>b.setAttribute("aria-pressed",i===state.type));}
+
+  const raritySeg=document.getElementById("raritySeg");
+  RARITIES.forEach((r,i)=>{
+    const b=document.createElement("button");
+    b.textContent=r.name;
+    b.style.setProperty("--rc", r.color);
+    b.setAttribute("aria-pressed", i===state.rarity);
+    b.addEventListener("click",()=>{state.rarity=i;syncRarity();render();});
+    raritySeg.appendChild(b);
+  });
+  function syncRarity(){[...raritySeg.children].forEach((b,i)=>b.setAttribute("aria-pressed",i===state.rarity));
+    document.getElementById("metaRarity").textContent=RARITIES[state.rarity].name.toUpperCase();
+  }
+
+  // ---- inputs ----
+  const nameInput=document.getElementById("name");
+  nameInput.addEventListener("input",()=>{state.name=nameInput.value||"Sin nombre";render();});
+
+  const stat=[0,1,2].map(i=>{
+    const s=document.getElementById("s"+i), o=document.getElementById("o"+i);
+    const upd=()=>{state.stats[i]=+s.value;o.textContent=s.value;s.style.setProperty("--pct",s.value+"%");render();};
+    s.addEventListener("input",upd);
+    return {s,o,init:()=>{s.value=state.stats[i];o.textContent=state.stats[i];s.style.setProperty("--pct",state.stats[i]+"%");}};
+  });
+  const lvl=document.getElementById("lvl"), olvl=document.getElementById("olvl");
+  const updLvl=()=>{state.level=+lvl.value;olvl.textContent=lvl.value;lvl.style.setProperty("--pct", (lvl.value/99*100)+"%");render();};
+  lvl.addEventListener("input",updLvl);
+
+  // ---- canvas card ----
+  const cv=document.getElementById("card");
+  const ctx=cv.getContext("2d");
+  const W=cv.width, H=cv.height, DPR=2; // logical 340x476 * 2
+  const cw=W/DPR, ch=H/DPR;
+  ctx.scale(DPR,DPR);
+
+  function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+    c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+  function drawEmblem(cx,cy,R,rar,seed,rot){
+    const rings=rar.rings;
+    ctx.save();
+    ctx.translate(cx,cy);
+    // soft aura
+    const g=ctx.createRadialGradient(0,0,4,0,0,R*1.5);
+    g.addColorStop(0,rar.glow+"cc");g.addColorStop(.4,rar.color+"55");g.addColorStop(1,"transparent");
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R*1.5,0,Math.PI*2);ctx.fill();
+
+    for(let k=0;k<rings;k++){
+      const sides=3+((seed>>(k*3))&7)%6; // 3..8
+      const rr=R*(1-k*0.15);
+      const dir=(k%2?-1:1);
+      const phase=rot*dir*(0.5+k*0.16)+ (seed%628)/100 + k*0.7;
+      ctx.save();ctx.rotate(phase);
+      ctx.strokeStyle= k===0? "#f4fbff" : rar.color;
+      ctx.globalAlpha= k===0?0.95:0.4+0.5*(1-k/rings);
+      ctx.lineWidth= k===0?2.4:1.6;
+      ctx.shadowColor=rar.glow;ctx.shadowBlur=k===0?18:8;
+      ctx.beginPath();
+      for(let s=0;s<=sides;s++){const a=s/sides*Math.PI*2;const p= (s%2 && k>1)?rr*0.62:rr;
+        const x=Math.cos(a)*p, y=Math.sin(a)*p; s?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+      ctx.stroke();
+      ctx.restore();
+    }
+    // core dot
+    ctx.shadowBlur=22;ctx.shadowColor=rar.glow;ctx.fillStyle="#ffffff";
+    ctx.beginPath();ctx.arc(0,0,R*0.10,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+
+  function render(rot){
+    const rar=RARITIES[state.rarity], typ=TYPES[state.type];
+    const seed=hash(state.name);
+    if(rot===undefined) rot = state._rot||0;
+    state._rot=rot;
+    document.getElementById("serialBadge").textContent="SERIE "+serial(state.name);
+
+    ctx.clearRect(0,0,cw,ch);
+    const pad=6;
+
+    // outer glow border
+    ctx.save();
+    roundRect(ctx,pad,pad,cw-pad*2,ch-pad*2,20);
+    ctx.shadowColor=rar.color;ctx.shadowBlur=28;
+    const bg=ctx.createLinearGradient(0,0,cw,ch);
+    bg.addColorStop(0,"#0e1520");bg.addColorStop(1,"#0a0f18");
+    ctx.fillStyle=bg;ctx.fill();
+    ctx.restore();
+
+    // inner hairline + rarity border
+    roundRect(ctx,pad,pad,cw-pad*2,ch-pad*2,20);
+    const bord=ctx.createLinearGradient(0,0,cw,ch);
+    bord.addColorStop(0,rar.color);bord.addColorStop(.5,rar.glow);bord.addColorStop(1,rar.color);
+    ctx.strokeStyle=bord;ctx.lineWidth=2;ctx.stroke();
+
+    // header strip
+    ctx.textBaseline="alphabetic";
+    ctx.font="600 11px "+MONO;
+    ctx.fillStyle=rar.color;ctx.textAlign="left";
+    ctx.fillText(typ.name.toUpperCase(), 22, 34);
+    // level badge (right)
+    ctx.textAlign="right";
+    ctx.fillStyle="#7f8da0";ctx.fillText("NIVEL", cw-46, 34);
+    ctx.font="800 20px "+SANS;ctx.fillStyle="#eef5fb";
+    ctx.fillText(String(state.level).padStart(2,"0"), cw-22, 36);
+    // divider
+    ctx.strokeStyle="#1c2636";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(22,46);ctx.lineTo(cw-22,46);ctx.stroke();
+
+    // emblem panel
+    const emX=cw/2, emY=175;
+    drawEmblem(emX,emY,72,rar,seed,rot);
+    // type glyph faint behind
+    ctx.save();ctx.globalAlpha=0.08;ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="120px "+SANS;ctx.fillStyle=rar.glow;ctx.fillText(typ.glyph,emX,emY);ctx.restore();
+
+    // name
+    ctx.textAlign="center";ctx.textBaseline="alphabetic";
+    ctx.fillStyle="#f2f7fc";
+    let fs=26; ctx.font="800 "+fs+"px "+SANS;
+    while(ctx.measureText(state.name).width>cw-56 && fs>15){fs--;ctx.font="800 "+fs+"px "+SANS;}
+    ctx.fillText(state.name, cw/2, 290);
+    // rarity label
+    ctx.font="600 11px "+MONO;ctx.fillStyle=rar.color;
+    ctx.fillText("◈ "+rar.name.toUpperCase()+" ◈", cw/2, 312);
+
+    // stats
+    const labels=["PODER","ENERGÍA","ESTABILIDAD"];
+    const baseY=346, gap=32, bx=26, bw=cw-52;
+    for(let i=0;i<3;i++){
+      const y=baseY+i*gap, v=state.stats[i];
+      ctx.textAlign="left";ctx.font="600 10px "+MONO;ctx.fillStyle="#7f8da0";
+      ctx.fillText(labels[i], bx, y-6);
+      ctx.textAlign="right";ctx.font="700 12px "+MONO;ctx.fillStyle="#eef5fb";
+      ctx.fillText(String(v).padStart(3," "), bx+bw, y-6);
+      // track
+      ctx.fillStyle="#161f2e";roundRect(ctx,bx,y,bw,7,3.5);ctx.fill();
+      // fill
+      const fg=ctx.createLinearGradient(bx,0,bx+bw,0);
+      fg.addColorStop(0,rar.color);fg.addColorStop(1,rar.glow);
+      ctx.fillStyle=fg;roundRect(ctx,bx,y,Math.max(7,bw*v/100),7,3.5);
+      ctx.save();ctx.shadowColor=rar.color;ctx.shadowBlur=8;ctx.fill();ctx.restore();
+    }
+
+    // footer: serial + total
+    const total=state.stats.reduce((a,b)=>a+b,0);
+    ctx.strokeStyle="#1c2636";ctx.beginPath();ctx.moveTo(22,ch-42);ctx.lineTo(cw-22,ch-42);ctx.stroke();
+    ctx.textAlign="left";ctx.font="600 10px "+MONO;ctx.fillStyle="#556072";
+    ctx.fillText("#"+serial(state.name), 22, ch-24);
+    ctx.textAlign="right";ctx.fillStyle="#7f8da0";
+    ctx.fillText("Σ "+total, cw-22, ch-24);
+
+    // holographic sweep
+    const sweep=(state._sweep||0)%1;
+    ctx.save();roundRect(ctx,pad,pad,cw-pad*2,ch-pad*2,20);ctx.clip();
+    const sx=sweep*(cw+240)-120;
+    const sg=ctx.createLinearGradient(sx-90,0,sx+90,ch);
+    sg.addColorStop(0,"transparent");sg.addColorStop(.5,rar.glow+"22");sg.addColorStop(1,"transparent");
+    ctx.fillStyle=sg;ctx.fillRect(0,0,cw,ch);
+    ctx.restore();
+  }
+
+  // font shorthands referencing loaded system stacks
+  const MONO='ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace';
+  const SANS='"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif';
+
+  // ---- animation loop ----
+  let rot=0, last=performance.now();
+  function frame(now){
+    const dt=(now-last)/1000;last=now;
+    if(!dragging){rot+=dt*0.35;}
+    state._sweep=(state._sweep||0)+dt*0.12;
+    render(rot+state.spin);
+    if(!reduce) raf=requestAnimationFrame(frame);
+  }
+  let raf;
+  function start(){ if(reduce){render(state.spin);} else {last=performance.now();raf=requestAnimationFrame(frame);} }
+
+  // ---- drag to spin ----
+  let dragging=false, lastX=0;
+  cv.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";});
+  cv.addEventListener("pointermove",e=>{if(!dragging)return;state.spin+=(e.clientX-lastX)*0.012;lastX=e.clientX;if(reduce)render(state.spin);});
+  cv.addEventListener("pointerup",e=>{dragging=false;cv.style.cursor="grab";});
+  cv.addEventListener("pointercancel",()=>{dragging=false;cv.style.cursor="grab";});
+
+  // ---- actions ----
+  function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+    clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),1600);}
+
+  const NAMES_A=["Núcleo","Reliquia","Corona","Sello","Prisma","Vórtice","Égida","Cetro","Fragmento","Ojo","Ídolo","Latido"];
+  const NAMES_B=["de Aurora","del Abismo","de Obsidiana","Estelar","del Ocaso","de Ámbar","Cuántico","de Cobalto","del Vacío","de Ceniza","Solar","de Escarcha"];
+  document.getElementById("randomBtn").addEventListener("click",()=>{
+    const h=Math.random;
+    state.name=NAMES_A[Math.floor(h()*NAMES_A.length)]+" "+NAMES_B[Math.floor(h()*NAMES_B.length)];
+    state.type=Math.floor(h()*TYPES.length);
+    // weight rarity toward middle, occasional high
+    state.rarity=Math.min(4,Math.floor(Math.pow(h(),1.6)*5.4));
+    state.stats=[0,1,2].map(()=>18+Math.floor(h()*82));
+    state.level=1+Math.floor(h()*99);
+    nameInput.value=state.name;
+    syncType();syncRarity();stat.forEach(x=>x.init());updLvl();
+    if(reduce)render(state.spin);
+    toast("Artefacto forjado ⚒");
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click",()=>{
+    const a=document.createElement("a");
+    a.download="artefacto-"+serial(state.name).replace("-","")+".png";
+    a.href=cv.toDataURL("image/png");a.click();
+    toast("PNG descargado ✓");
+  });
+
+  document.getElementById("copyBtn").addEventListener("click",async()=>{
+    const data={nombre:state.name,clase:TYPES[state.type].name,rareza:RARITIES[state.rarity].name,
+      nivel:state.level,serie:serial(state.name),
+      stats:{poder:state.stats[0],energia:state.stats[1],estabilidad:state.stats[2]}};
+    const txt=JSON.stringify(data,null,2);
+    try{await navigator.clipboard.writeText(txt);toast("Datos copiados al portapapeles ✓");}
+    catch(e){toast("No se pudo copiar");}
+  });
+
+  // ---- init ----
+  syncType();syncRarity();stat.forEach(x=>x.init());updLvl();nameInput.value=state.name;
+  start();
+})();
+</script>
+</body>
+</html>
